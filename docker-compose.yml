@@ -1,0 +1,40 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: dwtor-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: dwtor_admin
+      MONGO_INITDB_ROOT_PASSWORD: dwtor_secret
+      MONGO_INITDB_DATABASE: dwtor_cloud
+    volumes:
+      - dwtor_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "dwtor_admin", "-p", "dwtor_secret", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: dwtor-mongo-express
+    profiles: ["tools"]
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: dwtor_admin
+      ME_CONFIG_MONGODB_ADMINPASSWORD: dwtor_secret
+      ME_CONFIG_MONGODB_URL: mongodb://dwtor_admin:dwtor_secret@mongodb:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: dwtor
+      ME_CONFIG_BASICAUTH_PASSWORD: dwtor_ui_password
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  dwtor_mongo_data:
+    name: dwtor_mongo_data
